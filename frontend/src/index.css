@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  
+  body {
+    @apply bg-dark-primary text-dark-text;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-primary-500 hover:bg-primary-600 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200;
+  }
+  
+  .btn-secondary {
+    @apply bg-dark-secondary hover:bg-dark-accent text-dark-text font-medium py-2 px-4 rounded-lg transition-colors duration-200;
+  }
+  
+  .card {
+    @apply bg-dark-secondary border border-dark-accent rounded-xl p-6 shadow-lg;
+  }
+  
+  .input-field {
+    @apply bg-dark-primary border border-dark-accent text-dark-text rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent;
+  }
+  
+  .navbar {
+    @apply bg-dark-secondary border-b border-dark-accent shadow-lg;
+  }
+  
+  .sidebar {
+    @apply bg-dark-secondary border-r border-dark-accent h-full;
+  }
+  
+  .progress-bar {
+    @apply bg-dark-accent rounded-full h-2 overflow-hidden;
+  }
+  
+  .progress-fill {
+    @apply bg-primary-500 h-full transition-all duration-300 ease-out;
+  }
+}
+
+@layer utilities {
+  .text-gradient {
+    @apply bg-gradient-to-r from-primary-400 to-primary-600 bg-clip-text text-transparent;
+  }
+  
+  .glass-effect {
+    @apply bg-dark-secondary/80 backdrop-blur-sm border border-dark-accent/50;
+  }
+  
+  .hover-lift {
+    @apply transition-transform duration-200 hover:scale-105;
+  }
+}

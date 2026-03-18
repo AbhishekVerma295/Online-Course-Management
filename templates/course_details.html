@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>Course Details</title>
+
+<style>
+
+body{
+    font-family:Arial;
+    background:#f4f4f4;
+    padding:40px;
+}
+
+.module{
+    background:white;
+    padding:20px;
+    margin:20px 0;
+    border-radius:8px;
+    box-shadow:0 0 5px rgba(0,0,0,0.2);
+}
+
+.lesson{
+    margin-left:20px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>{{course_title}}</h1>
+
+<div style="margin:20px 0;">
+<form method="POST" action="/enroll/{{course_id}}">
+<button style="
+padding:10px 20px;
+background:#007BFF;
+color:white;
+border:none;
+border-radius:5px;
+cursor:pointer;
+">
+Enroll in Course
+</button>
+</form>
+</div>
+
+
+{% for module in modules %}
+
+<div class="module">
+
+<h2>{{module.module_title}}</h2>
+
+{% for lesson in module.lessons %}
+
+<div class="lesson">
+• {{lesson}}
+</div>
+
+{% endfor %}
+
+</div>
+
+{% endfor %}
+
+</body>
+
+</html>

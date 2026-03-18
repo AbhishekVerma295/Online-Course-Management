@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Course Catalog</title>
+    <style>
+        body{
+            font-family: Arial;
+            background:#f4f4f4;
+            padding:40px;
+        }
+
+        h1{
+            text-align:center;
+        }
+
+        .course{
+            background:white;
+            padding:20px;
+            margin:15px;
+            border-radius:8px;
+            box-shadow:0 0 5px rgba(0,0,0,0.2);
+        }
+
+        .course h2{
+            margin:0;
+        }
+
+        .level{
+            color:gray;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>Available Courses</h1>
+
+{% for course in courses %}
+
+<div class="course">
+    <h2>
+<a href="/course/{{course[0]}}">
+{{course[1]}}
+</a>
+</h2>
+    <p class="level">Level: {{course[2]}}</p>
+    <p>Course ID: {{course[0]}}</p>
+</div>
+
+{% endfor %}
+
+</body>
+</html>
