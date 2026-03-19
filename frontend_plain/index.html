@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LMS - Learning Management System</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-content">
+            <a href="index.html" class="logo">LMS</a>
+            <div class="nav-links">
+                <a href="courses.html">Courses</a>
+                <a href="dashboard.html" id="dashboard-link" class="hidden">Dashboard</a>
+                <a href="login.html" id="login-link">Login</a>
+                <a href="signup.html">Sign Up</a>
+                <a href="#" id="logout-link" class="hidden" onclick="logout()">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="card" style="text-align: center; padding: 3rem;">
+            <h1 style="font-size: 2.5rem; margin-bottom: 1rem; color: var(--primary);">Learn Without Limits</h1>
+            <p style="font-size: 1.2rem; color: var(--text-muted); margin-bottom: 2rem;">
+                Join thousands of learners worldwide. Master new skills with expert-led courses.
+            </p>
+            <a href="courses.html" class="btn btn-primary" style="font-size: 1.1rem;">Explore Courses</a>
+        </div>
+
+        <h2 style="margin-top: 2rem; margin-bottom: 1rem;">Featured Courses</h2>
+        <div id="featured-courses" class="grid">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>Loading courses...</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        // Load featured courses on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFeaturedCourses();
+            updateNavigation();
+        });
+    </script>
+</body>
+</html>

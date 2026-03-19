@@ -1,5 +1,5 @@
 -- Sample Seed Data for Online Learning Management System
-USE learning_management_system;
+USE course_platform;
 
 -- Insert Sample Students
 INSERT INTO Student (FirstName, LastName, Email, Phone, RegDate) VALUES

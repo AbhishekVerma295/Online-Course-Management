@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Instructor Dashboard - LMS</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-content">
+            <a href="index.html" class="logo">LMS</a>
+            <div class="nav-links">
+                <a href="courses.html">Courses</a>
+                <a href="instructor-dashboard.html">Dashboard</a>
+                <a href="#" onclick="logout()">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1 id="dashboard-title">Instructor Dashboard</h1>
+        <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Welcome back, <span id="user-name">Instructor</span>!</p>
+
+        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 2rem;">
+            <div class="card" style="text-align: center;">
+                <h3 style="color: var(--primary); font-size: 2rem;">0</h3>
+                <p style="color: var(--text-muted);">My Courses</p>
+            </div>
+            <div class="card" style="text-align: center;">
+                <h3 style="color: var(--success); font-size: 2rem;">0</h3>
+                <p style="color: var(--text-muted);">Total Students</p>
+            </div>
+            <div class="card" style="text-align: center;">
+                <h3 style="color: var(--warning); font-size: 2rem;">0</h3>
+                <p style="color: var(--text-muted);">New Enrollments</p>
+            </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h2>My Courses</h2>
+            <button class="btn btn-primary" onclick="alert('Create course feature coming soon!')">+ Create New Course</button>
+        </div>
+        
+        <div id="my-courses" class="grid">
+            <div class="card" style="text-align: center; padding: 2rem;">
+                <p style="color: var(--text-muted);">You haven't created any courses yet.</p>
+                <button class="btn btn-primary" style="margin-top: 1rem;" onclick="alert('Create course feature coming soon!')">Create Your First Course</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            checkAuth();
+            loadUserData();
+            
+            // Verify instructor access
+            const user = getUser();
+            if (user && user.user_type !== 'instructor') {
+                window.location.href = 'dashboard.html';
+            }
+        });
+    </script>
+</body>
+</html>

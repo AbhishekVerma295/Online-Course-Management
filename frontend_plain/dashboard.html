@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - LMS</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-content">
+            <a href="index.html" class="logo">LMS</a>
+            <div class="nav-links">
+                <a href="courses.html">Courses</a>
+                <a href="dashboard.html">Dashboard</a>
+                <a href="#" onclick="logout()">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>Welcome, <span id="user-name">Student</span>!</h1>
+        <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Your learning journey at a glance.</p>
+
+        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 2rem;">
+            <div class="card" style="text-align: center;">
+                <h3 style="color: var(--primary); font-size: 2rem;">0</h3>
+                <p style="color: var(--text-muted);">Enrolled Courses</p>
+            </div>
+            <div class="card" style="text-align: center;">
+                <h3 style="color: var(--success); font-size: 2rem;">0</h3>
+                <p style="color: var(--text-muted);">Completed</p>
+            </div>
+            <div class="card" style="text-align: center;">
+                <h3 style="color: var(--warning); font-size: 2rem;">0</h3>
+                <p style="color: var(--text-muted);">Certificates</p>
+            </div>
+        </div>
+
+        <h2>My Courses</h2>
+        <div id="my-courses" class="grid">
+            <div class="card" style="text-align: center; padding: 2rem;">
+                <p style="color: var(--text-muted);">You haven't enrolled in any courses yet.</p>
+                <a href="courses.html" class="btn btn-primary" style="margin-top: 1rem;">Browse Courses</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            checkAuth();
+            loadUserData();
+            
+            const user = getUser();
+            if (user && user.user_type === 'student') {
+                const enrollments = await loadStudentEnrollments(user.id);
+                displayEnrollments(enrollments);
+            }
+        });
+        
+        function displayEnrollments(enrollments) {
+            const container = document.getElementById('my-courses');
+            const countElement = document.querySelector('.card:nth-child(1) h3');
+            
+            // Update count
+            if (countElement) {
+                countElement.textContent = enrollments.length;
+            }
+            
+            if (enrollments.length === 0) {
+                container.innerHTML = `
+                    <div class="card" style="text-align: center; padding: 2rem;">
+                        <p style="color: var(--text-muted);">You haven't enrolled in any courses yet.</p>
+                        <a href="courses.html" class="btn btn-primary" style="margin-top: 1rem;">Browse Courses</a>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = enrollments.map(enrollment => {
+                const levelClass = {
+                    'Beginner': 'badge-beginner',
+                    'Intermediate': 'badge-intermediate',
+                    'Advanced': 'badge-advanced'
+                }[enrollment.Level] || 'badge-beginner';
+                
+                return `
+                    <div class="card">
+                        <div style="display: flex; gap: 1rem; align-items: start;">
+                            <div style="flex: 1;">
+                                <span class="badge ${levelClass}">${enrollment.Level}</span>
+                                <h3 style="margin-top: 0.5rem;">${enrollment.Title}</h3>
+                                <p style="color: var(--text-muted); font-size: 0.9rem;">
+                                    ${enrollment.Description ? enrollment.Description.substring(0, 100) + '...' : 'No description'}
+                                </p>
+                                <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.5rem;">
+                                    <strong>Instructor:</strong> ${enrollment.InstructorName || 'Unknown'}
+                                </p>
+                                <p style="color: var(--text-muted); font-size: 0.85rem;">
+                                    <strong>Status:</strong> ${enrollment.CourseStatus}
+                                </p>
+                                <a href="course.html?id=${enrollment.CourseID}" class="btn btn-primary" style="margin-top: 1rem; display: inline-block;">
+                                    Continue Learning
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+    </script>
+</body>
+</html>

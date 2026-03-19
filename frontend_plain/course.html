@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Course Details - LMS</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-content">
+            <a href="index.html" class="logo">LMS</a>
+            <div class="nav-links">
+                <a href="courses.html">Courses</a>
+                <a href="dashboard.html" id="dashboard-link" class="hidden">Dashboard</a>
+                <a href="login.html" id="login-link">Login</a>
+                <a href="signup.html">Sign Up</a>
+                <a href="#" id="logout-link" class="hidden" onclick="logout()">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div id="course-details">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>Loading course details...</p>
+            </div>
+        </div>
+        
+        <!-- Modules Section -->
+        <div id="modules-section" style="margin-top: 2rem;">
+            <h2>Course Modules</h2>
+            <div id="modules-list"></div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        let currentCourseId = null;
+        let isEnrolled = false;
+        let courseProgress = null;
+        let currentUser = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updateNavigation();
+            loadCourseDetails();
+        });
+
+        async function loadCourseDetails() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const courseId = urlParams.get('id');
+            currentCourseId = courseId;
+            
+            if (!courseId) {
+                document.getElementById('course-details').innerHTML = 
+                    '<div class="card"><p style="color: var(--text-muted);">Course not found</p></div>';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/courses/${courseId}`);
+                const course = await response.json();
+                
+                if (!course.CourseID) {
+                    document.getElementById('course-details').innerHTML = 
+                        '<div class="card"><p style="color: var(--text-muted);">Course not found</p></div>';
+                    return;
+                }
+
+                // Check enrollment status
+                currentUser = getUser();
+                if (currentUser && currentUser.user_type === 'student') {
+                    isEnrolled = await checkEnrollment(currentUser.id, courseId);
+                    // Load progress if enrolled
+                    if (isEnrolled) {
+                        courseProgress = await loadCourseProgress(currentUser.id, courseId);
+                    }
+                }
+
+                const levelClass = {
+                    'Beginner': 'badge-beginner',
+                    'Intermediate': 'badge-intermediate',
+                    'Advanced': 'badge-advanced'
+                }[course.Level] || 'badge-beginner';
+
+                const enrollButton = isEnrolled 
+                    ? `<button onclick="goToDashboard()" class="btn btn-success" style="margin-top: 1rem; background: var(--success);">
+                        ✓ Continue Learning
+                       </button>`
+                    : `<button onclick="enroll(${course.CourseID})" class="btn btn-primary" style="margin-top: 1rem;">
+                        Enroll Now
+                       </button>`;
+
+                // Add completion progress section if enrolled
+                let progressSection = '';
+                if (isEnrolled && courseProgress) {
+                    const completionPercentage = Math.round(courseProgress.completion_percentage || 0);
+                    const courseCompleted = courseProgress.course_completed || false;
+                    const enrollmentStatus = courseProgress.enrollment_status || 'Active';
+                    const hasCertificate = courseProgress.certificate || false;
+                    
+                    progressSection = `
+                        <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--bg-primary);">
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+                                <div>
+                                    <h3 style="margin: 0;">Course Progress</h3>
+                                    <p style="color: var(--text-muted); margin: 0.25rem 0 0 0; font-size: 0.9rem;">
+                                        ${courseProgress.completed_modules || 0} of ${courseProgress.total_modules || 0} modules completed
+                                    </p>
+                                </div>
+                                <div style="text-align: right;">
+                                    <span style="font-size: 1.5rem; font-weight: bold; color: ${courseCompleted ? 'var(--success)' : 'var(--primary)'};">
+                                        ${completionPercentage}%
+                                    </span>
+                                    ${courseCompleted ? '<span class="badge badge-success" style="margin-left: 0.5rem;">Completed</span>' : ''}
+                                </div>
+                            </div>
+                            <div style="background: var(--bg-primary); border-radius: 8px; height: 12px; overflow: hidden; margin-bottom: 1rem;">
+                                <div style="background: ${courseCompleted ? 'var(--success)' : 'var(--primary)'}; height: 100%; width: ${completionPercentage}%; transition: width 0.3s ease;"></div>
+                            </div>
+                            <div style="display: flex; gap: 0.75rem;">
+                                ${courseCompleted && enrollmentStatus !== 'Completed' ? 
+                                    `<button onclick="markCourseCompleted()" class="btn btn-success" style="flex: 1;">
+                                        Complete Course
+                                    </button>` : 
+                                    enrollmentStatus === 'Completed' && !hasCertificate ?
+                                    `<button onclick="generateCertificate()" class="btn btn-primary" style="flex: 1;">
+                                        Generate Certificate
+                                    </button>` : ''
+                                }
+                                ${hasCertificate ? 
+                                    `<button onclick="viewCertificate()" class="btn btn-secondary" style="flex: 1;">
+                                        View Certificate
+                                    </button>` : ''
+                                }
+                            </div>
+                        </div>
+                    `;
+                }
+
+                document.getElementById('course-details').innerHTML = `
+                    <div class="card">
+                        <div style="display: flex; gap: 2rem; flex-wrap: wrap;">
+                            <div style="flex: 1; min-width: 300px;">
+                                <div style="height: 200px; background: linear-gradient(135deg, var(--bg-accent), var(--bg-primary)); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 4rem; margin-bottom: 1rem;">
+                                    📚
+                                </div>
+                            </div>
+                            <div style="flex: 2; min-width: 300px;">
+                                <span class="badge ${levelClass}">${course.Level}</span>
+                                <h1 style="margin-top: 0.5rem;">${course.Title}</h1>
+                                <p style="color: var(--text-muted); margin: 1rem 0;">
+                                    ${course.Description || 'No description available'}
+                                </p>
+                                <p style="color: var(--text-muted);">
+                                    <strong>Instructor:</strong> ${course.InstructorName || 'Unknown'}
+                                </p>
+                                <p style="color: var(--text-muted);">
+                                    <strong>Modules:</strong> ${course.ModuleCount || 0}
+                                </p>
+                                <p style="color: var(--text-muted);">
+                                    <strong>Students:</strong> ${course.EnrollmentCount || 0} enrolled
+                                </p>
+                                ${enrollButton}
+                                ${progressSection}
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                // Load modules if enrolled
+                if (isEnrolled) {
+                    loadModulesWithProgress(courseId);
+                } else {
+                    document.getElementById('modules-section').innerHTML = `
+                        <div class="card" style="text-align: center; padding: 2rem;">
+                            <h3>Enroll to Access Course Content</h3>
+                            <p style="color: var(--text-muted); margin-top: 1rem;">
+                                Enroll in this course to unlock all modules and lessons.
+                            </p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                document.getElementById('course-details').innerHTML = 
+                    '<div class="card"><p style="color: var(--text-muted);">Failed to load course details</p></div>';
+            }
+        }
+
+        async function loadModulesWithProgress(courseId) {
+            const modules = await loadCourseModules(courseId);
+            const container = document.getElementById('modules-list');
+            
+            if (modules.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-muted);">No modules available yet.</p>';
+                return;
+            }
+
+            // Get progress data if not loaded
+            if (!courseProgress && currentUser) {
+                courseProgress = await loadCourseProgress(currentUser.id, courseId);
+            }
+
+            container.innerHTML = modules.map((module, index) => {
+                const moduleData = courseProgress?.modules?.find(m => m.module_id === module.ModuleID);
+                const isModuleCompleted = moduleData?.completed || false;
+                const completedLessons = moduleData?.completed_lessons || 0;
+                const totalLessons = moduleData?.total_lessons || 0;
+                
+                return `
+                <div class="card module-card" style="margin-bottom: 1rem;" data-module-id="${module.ModuleID}">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer;" 
+                         onclick="toggleModule(${module.ModuleID})">
+                        <input type="checkbox" id="module-check-${module.ModuleID}" 
+                               ${isModuleCompleted ? 'checked' : ''} 
+                               onclick="event.stopPropagation();"
+                               style="cursor: default; width: 18px; height: 18px; accent-color: var(--success);">
+                        <div style="flex: 1;">
+                            <h3 style="margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                                Module ${index + 1}: ${module.ModuleName}
+                                <span id="module-progress-${module.ModuleID}" style="font-size: 0.8rem; color: var(--text-muted);">
+                                    (${completedLessons}/${totalLessons})
+                                </span>
+                            </h3>
+                            <p style="color: var(--text-muted); margin: 0.25rem 0 0 0; font-size: 0.9rem;">
+                                ${module.Description || 'No description'}
+                            </p>
+                        </div>
+                        <span id="arrow-${module.ModuleID}" style="font-size: 1.2rem;">▼</span>
+                    </div>
+                    <div id="lessons-${module.ModuleID}" style="display: none; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--bg-primary);">
+                        <div class="lessons-container" style="padding-left: 2rem;">
+                            <div class="lessons-loading" style="color: var(--text-muted);">Loading lessons...</div>
+                        </div>
+                    </div>
+                </div>
+            `}).join('');
+        }
+
+        async function toggleModule(moduleId) {
+            const lessonsDiv = document.getElementById(`lessons-${moduleId}`);
+            const arrow = document.getElementById(`arrow-${moduleId}`);
+            
+            if (lessonsDiv.style.display === 'none') {
+                lessonsDiv.style.display = 'block';
+                arrow.textContent = '▲';
+                
+                // Load lessons if not already loaded
+                const container = lessonsDiv.querySelector('.lessons-container');
+                if (container.querySelector('.lessons-loading')) {
+                    await loadLessonsWithCheckboxes(moduleId, container);
+                }
+            } else {
+                lessonsDiv.style.display = 'none';
+                arrow.textContent = '▼';
+            }
+        }
+
+        async function loadLessonsWithCheckboxes(moduleId, container) {
+            const lessons = await loadModuleLessons(moduleId);
+            
+            // Get progress for this module
+            const moduleData = courseProgress?.modules?.find(m => m.module_id === moduleId);
+            const completedLessonIds = moduleData?.lessons
+                ?.filter(l => l.completed)
+                ?.map(l => l.lesson_id) || [];
+            
+            if (lessons.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-muted); padding: 0.5rem;">No lessons available.</p>';
+                return;
+            }
+
+            container.innerHTML = lessons.map((lesson, index) => {
+                const isCompleted = completedLessonIds.includes(lesson.LessonID);
+                const completedClass = isCompleted ? 'lesson-completed' : '';
+                
+                return `
+                <div class="lesson-item ${completedClass}" 
+                     style="padding: 0.75rem; background: var(--bg-primary); border-radius: 6px; margin-bottom: 0.5rem;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem;">
+                        <input type="checkbox" id="lesson-check-${lesson.LessonID}" 
+                               data-lesson-id="${lesson.LessonID}" data-module-id="${moduleId}"
+                               ${isCompleted ? 'checked' : ''} 
+                               onchange="handleLessonToggle(${lesson.LessonID}, ${moduleId}, this.checked)"
+                               style="width: 16px; height: 16px; cursor: pointer; accent-color: var(--success);">
+                        <span style="color: var(--primary); font-weight: 500;">${index + 1}.</span>
+                        <span style="${isCompleted ? 'text-decoration: line-through; opacity: 0.7;' : ''}">${lesson.LessonTitle}</span>
+                    </div>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0.25rem 0 0 2rem;">
+                        ${lesson.Content ? lesson.Content.substring(0, 100) + '...' : 'No content'}
+                    </p>
+                </div>
+            `}).join('');
+        }
+
+        async function handleLessonToggle(lessonId, moduleId, isChecked) {
+            if (!currentUser) return;
+            
+            const result = await toggleLessonComplete(currentUser.id, lessonId, isChecked);
+            
+            if (result.success) {
+                // Update visual state
+                const checkbox = document.getElementById(`lesson-check-${lessonId}`);
+                const lessonDiv = checkbox.closest('.lesson-item');
+                const lessonText = lessonDiv.querySelector('span:last-child');
+                
+                if (isChecked) {
+                    lessonText.style.textDecoration = 'line-through';
+                    lessonText.style.opacity = '0.7';
+                    lessonDiv.classList.add('lesson-completed');
+                } else {
+                    lessonText.style.textDecoration = 'none';
+                    lessonText.style.opacity = '1';
+                    lessonDiv.classList.remove('lesson-completed');
+                }
+                
+                // Update module completion status
+                await updateModuleStatus(moduleId);
+            } else {
+                alert('Failed to update lesson status');
+                // Revert checkbox
+                document.getElementById(`lesson-check-${lessonId}`).checked = !isChecked;
+            }
+        }
+
+        async function updateModuleStatus(moduleId) {
+            const lessonsDiv = document.getElementById(`lessons-${moduleId}`);
+            const lessonCheckboxes = lessonsDiv.querySelectorAll('input[type="checkbox"]');
+            
+            const totalLessons = lessonCheckboxes.length;
+            const completedLessons = Array.from(lessonCheckboxes).filter(cb => cb.checked).length;
+            
+            // Update progress text
+            const progressText = document.getElementById(`module-progress-${moduleId}`);
+            if (progressText) {
+                progressText.textContent = `(${completedLessons}/${totalLessons})`;
+            }
+            
+            // Check if all lessons are completed
+            const allCompleted = totalLessons > 0 && completedLessons === totalLessons;
+            
+            // Update module checkbox
+            const moduleCheckbox = document.getElementById(`module-check-${moduleId}`);
+            if (moduleCheckbox) {
+                moduleCheckbox.checked = allCompleted;
+            }
+            
+            // Update progress in background
+            if (currentUser && currentCourseId) {
+                courseProgress = await loadCourseProgress(currentUser.id, currentCourseId);
+                updateCourseProgressUI();
+            }
+        }
+
+        function updateCourseProgressUI() {
+            if (!courseProgress) return;
+            
+            const completionPercentage = Math.round(courseProgress.completion_percentage || 0);
+            const courseCompleted = courseProgress.course_completed || false;
+            const enrollmentStatus = courseProgress.enrollment_status || 'Active';
+            const hasCertificate = courseProgress.certificate || false;
+            
+            // Update progress bar
+            const progressBar = document.querySelector('[style*="height: 100%; width:"]');
+            if (progressBar) {
+                progressBar.style.width = `${completionPercentage}%`;
+                progressBar.style.background = courseCompleted ? 'var(--success)' : 'var(--primary)';
+            }
+            
+            // Update percentage text
+            const percentageText = document.querySelector('span[style*="font-size: 1.5rem"]');
+            if (percentageText) {
+                percentageText.textContent = `${completionPercentage}%`;
+                percentageText.style.color = courseCompleted ? 'var(--success)' : 'var(--primary)';
+            }
+            
+            // Update completion badge
+            const completedBadge = document.querySelector('.badge-success');
+            if (courseCompleted && !completedBadge) {
+                percentageText.insertAdjacentHTML('afterend', '<span class="badge badge-success" style="margin-left: 0.5rem;">Completed</span>');
+            } else if (!courseCompleted && completedBadge) {
+                completedBadge.remove();
+            }
+            
+            // Update buttons
+            updateCompletionButtons(courseCompleted, enrollmentStatus, hasCertificate);
+        }
+
+        function updateCompletionButtons(courseCompleted, enrollmentStatus, hasCertificate) {
+            const buttonContainer = document.querySelector('[style*="display: flex; gap: 0.75rem;"]');
+            if (!buttonContainer) return;
+            
+            let buttonsHTML = '';
+            if (courseCompleted && enrollmentStatus !== 'Completed') {
+                buttonsHTML = `<button onclick="markCourseCompleted()" class="btn btn-success" style="flex: 1;">
+                    Complete Course
+                </button>`;
+            } else if (enrollmentStatus === 'Completed' && !hasCertificate) {
+                buttonsHTML = `<button onclick="generateCertificate()" class="btn btn-primary" style="flex: 1;">
+                    Generate Certificate
+                </button>`;
+            }
+            
+            if (hasCertificate) {
+                buttonsHTML += `<button onclick="viewCertificate()" class="btn btn-secondary" style="flex: 1;">
+                    View Certificate
+                </button>`;
+            }
+            
+            buttonContainer.innerHTML = buttonsHTML;
+        }
+
+        async function markCourseCompleted() {
+            if (!currentUser || !currentCourseId) return;
+            
+            try {
+                const result = await completeCourse(currentUser.id, currentCourseId);
+                
+                if (result.success) {
+                    alert('Course marked as completed!');
+                    // Reload progress to update UI
+                    courseProgress = await loadCourseProgress(currentUser.id, currentCourseId);
+                    updateCourseProgressUI();
+                } else {
+                    alert(result.message || 'Failed to complete course');
+                }
+            } catch (error) {
+                alert('Failed to complete course: ' + error.message);
+            }
+        }
+
+        async function generateCertificate() {
+            if (!currentUser || !currentCourseId) return;
+            
+            try {
+                const result = await generateCertificate(currentUser.id, currentCourseId);
+                
+                if (result.success) {
+                    alert('Certificate generated successfully!');
+                    // Reload progress to show certificate button
+                    courseProgress = await loadCourseProgress(currentUser.id, currentCourseId);
+                    updateCourseProgressUI();
+                } else {
+                    alert(result.message || 'Failed to generate certificate');
+                }
+            } catch (error) {
+                alert('Failed to generate certificate: ' + error.message);
+            }
+        }
+
+        function viewCertificate() {
+            if (!courseProgress || !courseProgress.certificate) return;
+            
+            const cert = courseProgress.certificate;
+            const certContent = `
+Certificate of Completion
+
+Course: ${courseProgress?.course_name || 'Course Name'}
+Student: ${currentUser?.name || 'Student Name'}
+Certificate ID: ${cert.CertificateID}
+Issue Date: ${cert.IssueDate}
+
+This certifies that the student has successfully completed all course requirements.
+            `;
+            
+            // Create a modal or alert to show certificate
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+                background: rgba(0,0,0,0.5); display: flex; align-items: center; 
+                justify-content: center; z-index: 1000;
+            `;
+            modal.innerHTML = `
+                <div style="background: white; padding: 2rem; border-radius: 8px; max-width: 500px; text-align: center;">
+                    <h2 style="color: var(--primary); margin-bottom: 1rem;">Certificate of Completion</h2>
+                    <div style="background: var(--bg-primary); padding: 1.5rem; border-radius: 4px; margin: 1rem 0; white-space: pre-line;">
+${certContent}
+                    </div>
+                    <button onclick="this.closest('div').parentElement.remove()" class="btn btn-primary">Close</button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function goToDashboard() {
+            window.location.href = 'dashboard.html';
+        }
+
+        async function enroll(courseId) {
+            const token = getToken();
+            if (!token) {
+                // Redirect to login page
+                window.location.href = 'login.html?redirect=' + encodeURIComponent(window.location.href);
+                return;
+            }
+
+            const user = getUser();
+            if (!user || user.user_type !== 'student') {
+                alert('Only students can enroll in courses');
+                return;
+            }
+
+            try {
+                const result = await enrollStudent(user.id, parseInt(courseId));
+                
+                if (result.success) {
+                    alert('Enrolled successfully!');
+                    isEnrolled = true;
+                    loadCourseDetails(); // Reload to show modules
+                } else {
+                    alert(result.message || 'Failed to enroll');
+                }
+            } catch (error) {
+                alert('Failed to enroll: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
